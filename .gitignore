@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+*.so
+scan/
+raw/
+cache/
+debug/
+output/
+sample_middle.npz
+.pytest_cache/
+.DS_Store

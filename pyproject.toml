@@ -1,0 +1,30 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "vinyl2audio"
+version = "0.1.0"
+description = "Optical vinyl groove tracking and audio decoding from camera scans"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy",
+    "scipy",
+    "opencv-python",
+    "rawpy",
+    "soundfile",
+    "matplotlib",
+]
+
+[project.scripts]
+vinyl2audio = "vinyl2audio.cli:main"
+
+[project.optional-dependencies]
+viz = ["pillow"]
+dev = ["pytest", "ruff", "mypy"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/vinyl2audio"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,61 @@
+rpm = 45.0
+output_sr = 48000
+raw_dir = "scan"
+cache_dir = "cache"
+debug_dir = "debug"
+out_dir = "output"
+
+[[layers]]
+name = "outer"
+frame_range = [6229, 6271]
+
+[[layers]]
+name = "middle"
+frame_range = [6272, 6309]
+
+[preprocess]
+use_channel = "green"
+flatfield_sigma = 140.0
+demosaic = "ahd"
+
+[registration]
+reg_scale = 0.25
+
+[tracking]
+search_radius_frac = 0.45
+min_peak_dist_frac = 0.45
+rise_cap = 0.6
+rise_prep = "cap"
+fall_prep = "sqrt"
+readout = "blend_shape"
+hh_frac = 0.30
+wall_width = 11.0
+rise_snap_r = 5
+rise_track_r = 3
+width_fault_px = 3.5
+width_step_px = 1.5
+shape_half_widths = [3, 6, 10]
+shape_weight = 0.5
+edge_step_min = 0.35
+conflict_px = 5.0
+fall_wide_r = 12
+default_half_sep = 6
+close_w = 1
+dp_radius = 7
+pred_alpha = 0.20
+
+[audio]
+reverse = true
+highpass_hz = 40.0
+lowpass_hz = 5500.0
+declick_k = 12.0
+decrackle_k = 8.4
+denoise_db = 9.0
+side_highpass_hz = 150.0
+default_output = "mono_best"
+
+# outer and middle do not overlap on this record (no bridge ring; measured ncc=+0.038),
+# so the pipeline run does not attempt a join. `vinyl2audio join` still fails loudly
+# with an actionable error if explicitly invoked without a confident overlap.
+[join]
+enabled = false
