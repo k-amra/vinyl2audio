@@ -152,6 +152,7 @@ class Project:
     tracking: TrackingSettings = field(default_factory=TrackingSettings)
     audio: AudioSettings = field(default_factory=AudioSettings)
     join: JoinSettings = field(default_factory=JoinSettings)
+    title: str = ""  # heading of the HTML report
 
     @property
     def layer_names(self) -> tuple[str, ...]:
@@ -181,7 +182,7 @@ def load_project(path: str | Path) -> Project:
     root = p.resolve().parent
 
     top = {"rpm", "output_sr", "raw_dir", "cache_dir", "debug_dir", "out_dir", "layers",
-           "preprocess", "registration", "tracking", "audio", "join"}
+           "preprocess", "registration", "tracking", "audio", "join", "title"}
     if set(data) - top:
         raise ValueError(f"project.toml unknown keys or sections: {', '.join(sorted(set(data) - top))}")
 
@@ -217,6 +218,7 @@ def load_project(path: str | Path) -> Project:
         layers=tuple(layers),
         rpm=float(data.get("rpm", 45.0)),
         output_sr=int(data.get("output_sr", 48000)),
+        title=str(data.get("title", "")),
         preprocess=_build(PreprocessSettings, data.get("preprocess", {}), "preprocess"),
         registration=_build(RegistrationSettings, data.get("registration", {}), "registration"),
         tracking=_build(TrackingSettings, data.get("tracking", {}), "tracking"),

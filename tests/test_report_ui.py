@@ -1,10 +1,14 @@
 """The turntable data and the extra figures in the report."""
 import base64
+import importlib.util
 import json
+import os
+from pathlib import Path
 
 import cv2
 import numpy as np
 import soundfile as sf
+from PIL import Image
 
 from vinyl2audio import pipeline
 from vinyl2audio.settings import load_project
@@ -116,3 +120,55 @@ def test_a_disc_picture_without_its_geometry_falls_back_to_a_drawing(tmp_path):
     (project.out_dir / "combined_disc_blend.json").write_text("{}")
     page = build_report(project).read_text()
     assert "This is a drawing" in page and "id='turntable'" in page
+
+
+def test_title_check_names_and_no_note_about_joined_files_when_joining_is_off(tmp_path):
+    project, _ = _project(tmp_path)
+    (tmp_path / "project.toml").write_text('title = "A <b> side"\n' + PROJECT + "[join]\nenabled = false\n")
+    project = load_project(tmp_path / "project.toml")
+    _tone(project.out_dir / "joined_outer_middle_full_mono_best.wav")  # older than the layer audio
+    for name in ("outer", "middle"):
+        _tone(project.out_dir / f"{name}_full_mono_best.wav")
+        (project.cache_dir / name / "tracking_report.json").write_text(json.dumps(
+            {"n_grooves": 3, "groove_width_px": {"p5": 11, "median": 13.0, "p95": 15}}))
+    os.utime(project.out_dir / "joined_outer_middle_full_mono_best.wav", (1, 1))
+    page = build_report(project).read_text()
+    assert "<title>A &lt;b&gt; side</title>" in page and "<h1>A &lt;b&gt; side</h1>" in page
+    assert ">Groove width</td>" in page and ">13.00 px</td>" in page
+    assert "Not shown, because" not in page
+    assert "<b>mono_best</b>" in page
+
+
+def _export_module():
+    path = Path(__file__).resolve().parents[1] / "export_site.py"
+    spec = importlib.util.spec_from_file_location("export_site", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_published_pictures_are_separate_files_and_no_link_is_left_broken(tmp_path):
+    export = _export_module()
+    project, _ = _project(tmp_path)
+    _tone(project.out_dir / "outer_full_mono_best.wav")
+    project.debug_dir.mkdir(exist_ok=True)
+    Image.new("RGB", (40, 20), "black").save(project.debug_dir / "outer_full_frame00.png")
+    report = build_report(project)
+    text = report.read_text()
+    assert "href='../debug/outer_full_frame00.png'" in text
+
+    site = tmp_path / "docs"
+    linked = export.link_debug_pictures(text, report.parent, site, copy=True)
+    assert "href='debug/outer_full_frame00.png'" in linked
+    assert (site / "debug" / "outer_full_frame00.png").is_file()
+    unlinked = export.link_debug_pictures(text, report.parent, site, copy=False)
+    assert "outer_full_frame00.png'>" not in unlinked and "click for full size" not in unlinked
+
+    (site / "img").mkdir(parents=True)
+    (site / "img" / "0123456789abcdef.jpg").write_bytes(b"from an earlier export")
+    (site / "img" / "mine.jpg").write_bytes(b"not ours")
+    slim = export.split_out_pictures(linked, site)
+    assert "data:image/jpeg" not in slim and "loading='lazy'" in slim
+    names = sorted(p.name for p in (site / "img").iterdir())
+    assert "mine.jpg" in names and "0123456789abcdef.jpg" not in names
+    assert all(f"img/{n}" in slim for n in names if n != "mine.jpg")

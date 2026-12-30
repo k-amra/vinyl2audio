@@ -1,22 +1,30 @@
 """The HTML, CSS and JavaScript of the report page. No outside files are used."""
 from __future__ import annotations
 
+import html
+
 CSS = r"""
-:root{color-scheme:light dark;--bg:#fff;--fg:#1c1c1e;--dim:#66666c;--line:#dddde2;--card:#f6f6f8;--pass:#1a7f37;--warn:#a85106;
+:root{color-scheme:light dark;--bg:#fff;--fg:#1c1c1e;--dim:#66666c;--line:#dddde2;--card:#f6f6f8;--pass:#1a7f37;--warn:#a85106;--link:#1565c0;
 --s0:#8a8a90;--s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--s5:#ee7fac;--s6:#008a17;--s7:#6a4ce2;--s8:#ec4647}
 @media (prefers-color-scheme:dark){:root{--bg:#151517;--fg:#ececef;--dim:#a0a0a8;--line:#35353b;--card:#1f1f23;
---pass:#4ac26b;--warn:#f0a040;--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--s6:#0aac23;--s7:#9887ef;--s8:#eb6263}}
+--pass:#4ac26b;--warn:#f0a040;--link:#5aa9ff;--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--s6:#0aac23;--s7:#9887ef;--s8:#eb6263}}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+.deck :focus-visible{outline-color:#4ee}
 body{background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif;max-width:1280px;margin:0 auto;padding:24px 16px 80px}
 h1{margin:0;font-size:28px} h2{margin-top:44px;border-bottom:1px solid var(--line);padding-bottom:4px} h3{margin-top:28px}
-nav{display:flex;gap:16px;flex-wrap:wrap;margin:8px 0} a{color:var(--s1)}
+nav{display:flex;gap:16px;flex-wrap:wrap;margin:8px 0} a{color:var(--link)}
+.lede{font-size:17px;max-width:68ch;margin:8px 0}
 table{border-collapse:collapse;margin:8px 0;display:block;overflow-x:auto}
 td,th{border-bottom:1px solid var(--line);padding:4px 14px 4px 0;text-align:left;font-variant-numeric:tabular-nums;vertical-align:top}
 th{font-size:12px;color:var(--dim);font-weight:600}
+.nums td,.nums th{white-space:nowrap}
+.versions tr>:first-child{position:sticky;left:0;background:var(--bg)}
 .dim{color:var(--dim)} .pill{font-weight:700;font-size:12px}
 .pass{color:var(--pass)} .warn{color:var(--warn)}
-audio{width:100%} img{max-width:100%;display:block} figure{margin:12px 0}
+audio{width:100%} img{max-width:100%;height:auto;display:block} figure{margin:12px 0}
 summary{cursor:pointer;margin:8px 0}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:16px 0}
 .tile{background:var(--card);border-radius:10px;padding:10px 14px}
@@ -30,7 +38,9 @@ summary{cursor:pointer;margin:8px 0}
 @media (max-width:600px){.checks,.checks tbody{display:block}
 .checks tr{display:grid;grid-template-columns:auto 1fr auto;gap:0 10px;border-bottom:1px solid var(--line);padding:6px 0}
 .checks td{border:0;padding:0} .checks td.dim{grid-column:1/-1}
-.chart text{font-size:24px}}
+.stages tr>:nth-child(2),.stages tr>:nth-child(4){display:none}
+.stages td{white-space:nowrap} .stages td:nth-child(3){white-space:normal;overflow-wrap:anywhere}
+.versions{font-size:13px} .versions tr>:nth-child(2),.versions tr>:nth-child(3){display:none}}
 .spec{position:relative;cursor:pointer;overflow:hidden} .spec img{width:100%;height:260px}
 .spec i{position:absolute;top:0;bottom:0;left:0;width:2px;background:#4ee;display:none}
 .spec em{position:absolute;top:6px;background:#000c;color:#fff;font-style:normal;font-size:12px;
@@ -39,6 +49,9 @@ padding:2px 6px;border-radius:4px;pointer-events:none;white-space:nowrap;display
 
 .chart{position:relative;max-width:900px} .chart svg{width:100%;display:block}
 .chart text{fill:var(--dim);font-size:11px} .chart .grid{stroke:var(--line);stroke-width:1}
+/* the drawing is 900 units wide, so its text must grow as the page narrows; keep these after the rule above */
+@media (max-width:760px){.chart text{font-size:17px}}
+@media (max-width:520px){.chart text{font-size:26px}}
 .chart polyline{fill:none;stroke-width:2;stroke-linejoin:round}
 .chart .cut{stroke:var(--warn);stroke-width:1.5;stroke-dasharray:4 4;opacity:.75}
 .chart .cross{stroke:var(--dim);stroke-width:1;display:none}
@@ -69,6 +82,7 @@ border-radius:12px;z-index:5}
 background:#000c;color:#fff;padding:4px 8px;border-radius:8px;font-size:12px;font-variant-numeric:tabular-nums;z-index:7}
 #mini-bar button{font:inherit;color:#fff;background:#2e2e36;border:1px solid #555;border-radius:6px;padding:2px 8px;cursor:pointer}
 #turntable.pinned #mini-bar{display:flex}
+#mini-close{margin-left:auto}
 .slot{min-width:0}
 #arm,#marker,#ring,#hover-ring,#tip,#played,#spindle,#arm-shadow{pointer-events:none}
 #grab{cursor:grab;fill:transparent;touch-action:none} #grab:active{cursor:grabbing}
@@ -145,7 +159,8 @@ DECK = r"""
   <div id='lens'><div id='lens-in'><div></div></div>
     <svg class='cross' viewBox='0 0 100 100'><path d='M50 50 L45 34 L55 34 Z' fill='#7ff' opacity='.9'/></svg></div>
   <div id='hover' hidden></div>
-  <div id='mini-bar'><button id='mini-play' type='button' title='Play or pause'>&#9654;</button><span id='mini-clock'>0:00.0</span></div>
+  <div id='mini-bar'><button id='mini-play' type='button' title='Play or pause' aria-label='Play or pause'>&#9654;</button><span id='mini-clock'>0:00.0</span>
+    <button id='mini-close' type='button' title='Stop keeping on screen' aria-label='Stop keeping on screen'>&#10005;</button></div>
 </div></div>
 <div class='panel'>
   <div class='row'>
@@ -154,27 +169,29 @@ DECK = r"""
     <button id='ab' type='button' title='Toggle previous audio version (B)'>A/B</button>
   </div>
   <div class='row'>
-    <button id='back' title='One turn back (,)'>&#9198;</button>
-    <button id='play' title='Play or pause (space)'>&#9654; Play</button>
-    <button id='fwd' title='One turn forward (.)'>&#9197;</button>
+    <button id='back' type='button' title='One turn back (,)' aria-label='One turn back'>&#9198;</button>
+    <button id='play' type='button' title='Play or pause (space)'>&#9654; Play</button>
+    <button id='fwd' type='button' title='One turn forward (.)' aria-label='One turn forward'>&#9197;</button>
     <span id='clock' class='note'></span>
   </div>
-  <canvas id='overview' aria-label='Waveform. Click or drag to move.'></canvas>
+  <canvas id='overview' role='slider' tabindex='0' aria-label='Position. Click or drag to move.' aria-valuemin='0'></canvas>
   <div class='readouts'>
     <div><span>part</span><b id='r-side'>&ndash;</b></div>
     <div><span>turn of the groove</span><b id='r-turn'>&ndash;</b></div>
-    <div><span>needle radius in the photo</span><b id='r-radius'>&ndash;</b></div>
+    <div id='r-radius'><span>through this part</span><b id='r-progress'>&ndash;</b></div>
     <div><span>time in this part</span><b id='r-time'>&ndash;</b></div>
   </div>
-  <canvas id='scope' aria-label='Groove close-up'></canvas>
+  <canvas id='scope' role='img' aria-label='Groove close-up'></canvas>
   <div class='note'>Groove close-up: 0.2 s around the needle, drawn from the decoded audio, not from the photo.</div>
   <div>
     <label><input type='checkbox' id='spin'> turntable view</label>
     <label><input type='checkbox' id='zoom' checked> lens</label>
     <label><input type='checkbox' id='pin'> keep on screen</label>
+    <label id='chain-label'><input type='checkbox' id='chain' checked> play parts in a row</label>
   </div>
   <div class='note'>Click the record to play from that spot, or drag the needle.
   Keys: space play/pause, arrows 5 s (Shift 30 s), , / . one turn, B A/B, 1–9 version.</div>
+  <div class='note' id='cannot' role='alert' hidden>This browser cannot play Opus audio. Update it (Safari needs 18.4 or newer) or try another browser.</div>
   <audio id='deck-audio' preload='metadata'></audio>
 </div>
 </div>
@@ -213,6 +230,21 @@ for (const box of document.querySelectorAll('.spec')) {
   audio.addEventListener('timeupdate', () => syncSpecs(box.dataset.src, audio.currentTime));
 }
 for (const chart of document.querySelectorAll('.chart')) spectrum(chart);
+// A button or box used with the mouse or a finger must not keep the keyboard,
+// or the next press of space would press it again instead of pausing.
+document.addEventListener('click', e => {
+  if (!e.detail || !e.target.closest('button, summary, label, input[type=checkbox]')) return;
+  setTimeout(() => {
+    const el = document.activeElement;
+    if (el && el.matches('button, summary, input[type=checkbox]')) el.blur();
+  });
+});
+for (const list of document.querySelectorAll('select')) {
+  let byPointer = false;
+  list.addEventListener('pointerdown', () => { byPointer = true; });
+  list.addEventListener('keydown', () => { byPointer = false; });
+  list.addEventListener('change', () => { if (byPointer) list.blur(); });
+}
 const blob = document.getElementById('needle-data');
 if (blob) deck(JSON.parse(blob.textContent));
 
@@ -293,9 +325,15 @@ function deck(data) {
 
   // ---- sources and versions
   for (const source of Object.keys(data.versions)) $('source').add(new Option(names[source] || source, source));
+  // while a new file is loading, the player cannot yet say where it is or whether it will play
+  let pending = null;
+  const waiting = () => pending && active === audio;
+  const position = () => waiting() ? pending.time : active.currentTime;
+  const going = () => waiting() ? pending.play : !active.paused;
   function load(source, url, time, play) {
     active.pause();
-    const nextUrl = url || data.versions[source][0].url;
+    const wanted = $('version').selectedOptions[0];  // keep the same kind of version on another part
+    const nextUrl = url || (data.versions[source].find(v => wanted && v.name === wanted.text) || data.versions[source][0]).url;
     if (audio.dataset.src === source && audio.getAttribute('src') && audio.getAttribute('src') !== nextUrl)
       prevVersion[source] = audio.getAttribute('src');
     $('source').value = source;
@@ -306,12 +344,16 @@ function deck(data) {
       prevVersion[source] = data.versions[source].find(v => v.url !== nextUrl).url;
     active = audio;
     audio.dataset.src = source;
+    if (pending) audio.removeEventListener('loadedmetadata', pending.ready);
+    const next = {time, play};
+    next.ready = () => { pending = null; if (next.time > 0) audio.currentTime = next.time; wake(); };
+    pending = next;
+    audio.addEventListener('loadedmetadata', next.ready, {once: true});
     audio.src = $('version').value;
-    audio.addEventListener('loadedmetadata', () => {
-      if (time > 0) audio.currentTime = time;
-      if (play) audio.play();
-    }, {once: true});
+    // asked for now, while still inside the click or tap, which phones require
+    if (play) audio.play().catch(() => {});
     pos = locate(source, time);
+    smooth = time;
     started = started || time > 0 || play;
     wake();
   }
@@ -327,7 +369,7 @@ function deck(data) {
     $('version').value = url;
   }
   $('source').addEventListener('change', () => {
-    const next = $('source').value, playing = !active.paused;
+    const next = $('source').value, playing = going();
     let time = 0;
     if (pos) {  // stay at the same place in the music when the other source has this side
       const seg = data.sources[next].find(s => s.layer === pos.layer);
@@ -336,32 +378,47 @@ function deck(data) {
     load(next, null, time, playing);
   });
   $('version').addEventListener('change', () =>
-    load($('source').value, $('version').value, active.currentTime, !active.paused));
+    load($('source').value, $('version').value, position(), going()));
 
   // ---- transport
   const toggle = () => { if (active.paused) active.play(); else active.pause(); };
   const seek = t => {
-    active.currentTime = clamp(t, 0, length(active.dataset.src));
-    smooth = active.currentTime; started = true; wake();
+    t = clamp(t, 0, length(active.dataset.src));
+    if (waiting()) pending.time = t; else active.currentTime = t;
+    smooth = t; started = true; wake();
   };
-  const step = d => seek(active.currentTime + d);
+  const step = d => seek(position() + d);
   const period = () => data.tracks[pos ? pos.layer : data.sources[active.dataset.src][0].layer].period;
   const toggleAB = () => {
     const src = $('source').value, alt = prevVersion[src];
-    if (alt) load(src, alt, active.currentTime, !active.paused);
+    if (alt) load(src, alt, position(), going());
   };
   $('play').addEventListener('click', toggle);
   $('mini-play').addEventListener('click', e => { e.stopPropagation(); toggle(); });
   $('ab').addEventListener('click', toggleAB);
   $('back').addEventListener('click', () => step(-period()));
   $('fwd').addEventListener('click', () => step(period()));
+  const inView = () => {
+    if (table.classList.contains('pinned')) return true;
+    const r = table.getBoundingClientRect();
+    return r.bottom > 0 && r.top < window.innerHeight;
+  };
   document.addEventListener('keydown', e => {
-    if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|SELECT|BUTTON|AUDIO|SUMMARY|A)$/.test(e.target.tagName)) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const el = e.target, tag = el.tagName;
+    // lists, text boxes and the browser's own players use the keys themselves
+    if (/^(SELECT|TEXTAREA|AUDIO)$/.test(tag) || el.isContentEditable || (tag === 'INPUT' && el.type !== 'checkbox')) return;
+    // space and Enter press the focused button, link or box, as everywhere else
+    if ((e.key === ' ' || e.key === 'Enter') && /^(BUTTON|SUMMARY|A|INPUT)$/.test(tag)) return;
+    // arrows scroll a focused wide table sideways
+    if (el.classList.contains('scroll') && /^Arrow/.test(e.key)) return;
+    // with the turntable out of sight and silent, space scrolls the page
+    if (e.key === ' ' && !going() && !inView()) return;
     if (e.key === 'b' || e.key === 'B') { e.preventDefault(); toggleAB(); return; }
     if (/^[1-9]$/.test(e.key)) {
       const list = data.versions[$('source').value];
       const pick = list && list[+e.key - 1];
-      if (pick) { e.preventDefault(); load($('source').value, pick.url, active.currentTime, !active.paused); }
+      if (pick) { e.preventDefault(); load($('source').value, pick.url, position(), going()); }
       return;
     }
     const jump = e.shiftKey ? 30 : 5;
@@ -377,8 +434,14 @@ function deck(data) {
       if (!a.paused && a !== active) return;
       active = a; started = true; smooth = a.currentTime; reflect(a); wake();
     });
-    a.addEventListener('ended', () => { if (a === active) { started = false; wake(); } });
+    a.addEventListener('ended', () => {
+      if (a !== active) return;
+      const parts = Object.keys(data.tracks), at_ = parts.indexOf(a.dataset.src);
+      if (a === audio && $('chain').checked && at_ >= 0 && at_ + 1 < parts.length) load(parts[at_ + 1], null, 0, true);
+      else { started = false; wake(); }
+    });
   }
+  $('chain-label').hidden = Object.keys(data.tracks).length < 2;
 
   // ---- animation
   function wake() {
@@ -389,8 +452,8 @@ function deck(data) {
   function frame(now) {
     const dt = clamp((now - before) / 1000, 0, .1);
     before = now;
-    const playing = !active.paused && !active.ended;
-    let time = active.currentTime;
+    const playing = !waiting() && !active.paused && !active.ended;
+    let time = position();
     if (playing) {  // currentTime moves in small jumps; glide between them
       smooth += dt * active.playbackRate;
       if (Math.abs(time - smooth) > .12) smooth = time; else smooth += (time - smooth) * .08;
@@ -482,15 +545,23 @@ function deck(data) {
   function drawReadouts(playing) {
     $('play').innerHTML = playing ? '&#10074;&#10074; Pause' : '&#9654; Play';
     $('mini-play').innerHTML = playing ? '&#10074;&#10074;' : '&#9654;';
-    const source = active.dataset.src, total = length(source);
-    $('clock').textContent = clock(active.currentTime) + ' / ' + clock(total);
-    $('mini-clock').textContent = clock(active.currentTime) + ' / ' + clock(total);
+    const source = active.dataset.src, total = length(source), now = position();
+    const label = clock(now) + ' / ' + clock(total);
+    $('clock').textContent = label;
+    $('mini-clock').textContent = label;
+    const slider = $('overview'), second = String(Math.floor(now));
+    if (slider.getAttribute('aria-valuenow') !== second || slider.getAttribute('aria-valuemax') !== String(Math.round(total))) {
+      slider.setAttribute('aria-valuemax', String(Math.round(total)));
+      slider.setAttribute('aria-valuenow', second);
+      slider.setAttribute('aria-valuetext', label);
+    }
     if (!pos) return;
     const T = data.tracks[pos.layer];
-    const turns = Math.ceil(end(pos.layer) / T.period);
+    const turns = Math.max(1, Math.round(end(pos.layer) / T.period));  // same count as the tile below
     $('r-side').textContent = pos.layer;
     $('r-turn').textContent = Math.min(turns, Math.floor(pos.t / T.period) + 1) + ' / ' + turns;
-    $('r-radius').textContent = Math.round(pos.r) + ' px';
+    $('r-progress').textContent = Math.round(100 * pos.t / end(pos.layer)) + ' %';
+    $('r-radius').title = 'Needle radius in the photo: ' + Math.round(pos.r) + ' px';
     $('r-time').textContent = clock(pos.t);
   }
 
@@ -528,7 +599,7 @@ function deck(data) {
       }
     }
     g.clearRect(0, 0, W, H);
-    const head = active.currentTime / total * W;
+    const head = position() / total * W;
     for (let x = 0; x < W; x++) {
       const h = Math.max(1, peaks[x] * (H - 8));
       g.fillStyle = x < head ? '#4ee' : '#54545e';
@@ -619,14 +690,18 @@ function deck(data) {
     }
     return best && best.miss <= .03 * data.rMax ? best : null;
   }
-  // the time on the current source at which the needle is at this radius
+  // the time at which the needle is at this radius, on the current part if it reaches there
   function findRadius(r) {
+    const mine = active.dataset.src;
     let best = null;
-    for (const s of data.sources[active.dataset.src]) {
-      for (let t = Math.max(0, s.from - s.offset); t <= end(s.layer); t += data.tracks[s.layer].period / 4) {
-        const miss = Math.abs(at(s.layer, t).r - r);
-        if (!best || miss < best.miss) best = {miss, time: t + s.offset};
+    for (const source of [mine, ...Object.keys(data.sources).filter(s => s !== mine)]) {
+      for (const s of data.sources[source]) {
+        for (let t = Math.max(0, s.from - s.offset); t <= end(s.layer); t += data.tracks[s.layer].period / 4) {
+          const miss = Math.abs(at(s.layer, t).r - r);
+          if (!best || miss < best.miss) best = {miss, source, time: t + s.offset};
+        }
       }
+      if (best && best.miss < .01 * data.rMax) break;
     }
     return best;
   }
@@ -644,7 +719,10 @@ function deck(data) {
     if (!dragging) return;
     dragging = false;
     const r = radiusAt(theta) / 480 * data.rMax, spot = findRadius(r);
-    if (spot && spot.miss < .05 * data.rMax) { seek(spot.time); active.play(); }
+    if (spot && spot.miss < .05 * data.rMax) {
+      if (spot.source === active.dataset.src) { seek(spot.time); active.play(); }
+      else load(spot.source, null, spot.time, true);
+    }
     locked = false; wake();
   };
   grab.addEventListener('pointerup', drop);
@@ -673,6 +751,12 @@ function deck(data) {
     table.classList.toggle('pinned', $('pin').checked);
     wake();
   });
+  $('mini-close').addEventListener('click', e => {
+    e.stopPropagation(); $('pin').checked = false; $('pin').dispatchEvent(new Event('change'));
+  });
+  if (window.matchMedia('(pointer: coarse)').matches) grab.setAttribute('r', 72);  // big enough for a finger
+  if (players.some(a => /\.opus$/i.test(a.getAttribute('src') || '')) && !audio.canPlayType('audio/ogg; codecs=opus'))
+    $('cannot').hidden = false;
   window.addEventListener('resize', () => { overviewKey = ''; wake(); });
   load(Object.keys(data.versions)[0], null, 0, false);
 }
@@ -681,13 +765,29 @@ function deck(data) {
 PAGE = r"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>vinyl2audio report</title>
+<title>@TITLE@</title>
+<meta name="description" content="@DESCRIPTION@">
+<meta property="og:type" content="website">
+<meta property="og:title" content="@TITLE@">
+<meta property="og:description" content="@DESCRIPTION@">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#151517" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="@ICON@">
 <style>@CSS@</style></head><body>
+<main>
 @BODY@
+</main>
 <script>@SCRIPT@</script>
 </body></html>
 """
 
+# a small record; "%3A" keeps the page free of anything that looks like a link to another site
+_ICON = ("data:image/svg+xml,<svg xmlns='http%3A//www.w3.org/2000/svg' viewBox='0 0 32 32'>"
+         "<circle cx='16' cy='16' r='15' fill='%23111'/><circle cx='16' cy='16' r='6' fill='%23b9402f'/>"
+         "<circle cx='16' cy='16' r='1.5' fill='%23fff'/></svg>")
 
-def page(body: str) -> str:
-    return PAGE.replace("@CSS@", CSS).replace("@SCRIPT@", SCRIPT).replace("@BODY@", body)
+
+def page(body: str, title: str = "vinyl2audio report", description: str = "") -> str:
+    head = PAGE.replace("@TITLE@", html.escape(title)).replace("@DESCRIPTION@", html.escape(description))
+    head = head.replace("@ICON@", html.escape(_ICON, quote=False))
+    return head.replace("@CSS@", CSS).replace("@SCRIPT@", SCRIPT).replace("@BODY@", body)

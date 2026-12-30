@@ -146,15 +146,19 @@ python prepare_disc_photo.py disc_photo.jpg --scan output/combined_disc_scan.png
 vinyl2audio report project.toml
 ```
 
-Key flags: `--rotate-deg`, `--outer-groove-frac`, `--photo-scale`, `--hole-pad-px`, `--feather-px`. Add `"title": "Artist — Track"` to `output/combined_disc_blend.json` to customize the report `<h1>`.
+Key flags: `--rotate-deg`, `--outer-groove-frac`, `--photo-scale`, `--hole-pad-px`, `--feather-px`.
 
 ### Export for public hosting (GitHub Pages / GitLab Pages)
-`export_site.py` converts referenced `.wav` files to compact `.opus` via `ffmpeg` and rewrites URLs in `index.html`:
+`export_site.py` converts referenced `.wav` files to compact `.opus` via `ffmpeg`, moves the pictures into `docs/img/` so the page loads quickly, and copies the full-size debug pictures into `docs/debug/`:
 
 ```bash
-python export_site.py --report output/report.html --dest docs --copy-debug
-python -m http.server -d docs 8000   # test locally
+python export_site.py --report output/report.html --dest docs
+python -m http.server -d docs 8000   # quick look locally (seeking in audio needs a server with Range support)
 ```
+
+Options: `--format m4a` (AAC, for Apple devices older than Safari 18.4), `--no-copy-debug` (do not publish the full-size pictures), `--inline-images` (keep everything in `index.html`).
+
+Set the page heading with `title = "..."` at the top of `project.toml`.
 
 ---
 

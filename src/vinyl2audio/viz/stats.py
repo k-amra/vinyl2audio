@@ -86,16 +86,20 @@ def scope_data(wav: Path) -> dict | None:
     return {"rate": SCOPE_RATE, "data": base64.b64encode(ints.tobytes()).decode()}
 
 
+def _level(db: float) -> str:
+    return f"{round(db, 1) + 0.0:.1f}"  # never "-0.0"
+
+
 def versions_table(entries: list[tuple[str, dict]]) -> str:
     """One row of levels per version."""
     head = ("version", "length", "channels", "peak", "average level", "quiet parts", "loud minus quiet")
     rows = "".join(
         "<tr>" + "".join(f"<td>{html.escape(c)}</td>" for c in (
             name, f"{int(s['seconds']) // 60}:{s['seconds'] % 60:04.1f}", str(s["channels"]),
-            f"{s['peak_db']:.1f} dBFS", f"{s['rms_db']:.1f} dBFS", f"{s['quiet_db']:.1f} dBFS",
+            f"{_level(s['peak_db'])} dBFS", f"{_level(s['rms_db'])} dBFS", f"{_level(s['quiet_db'])} dBFS",
             f"{s['range_db']:.1f} dB")) + "</tr>"
         for name, s in entries)
-    return ("<table><tr>" + "".join(f"<th>{h}</th>" for h in head) + f"</tr>{rows}</table>"
+    return ("<table class='nums versions scroll' tabindex='0'><tr>" + "".join(f"<th>{h}</th>" for h in head) + f"</tr>{rows}</table>"
             "<p class='dim'>Quiet parts is the level of the quietest twentieth of the recording, mostly "
             "hiss and surface noise. A larger loud-minus-quiet figure usually means less noise, "
             "but filtering changes it too, so trust your ears first.</p>")
@@ -119,7 +123,7 @@ def spectrum_chart(entries: list[tuple[str, dict]], shown: tuple[str, ...], cuto
     if not entries:
         return ""
     lines = _aligned(entries)
-    width, height, left, right, top, bottom = 900, 300, 56, 26, 14, 34
+    width, height, left, right, top, bottom = 900, 380, 56, 26, 14, 34
     y_top = 10.0 * np.ceil(max(float(v.max()) for _, v in lines) / 10.0)
     y_bottom = y_top - 60.0
     lo, hi = np.log10(_BANDS[0]), np.log10(_BANDS[-1])

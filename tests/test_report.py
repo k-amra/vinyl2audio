@@ -97,7 +97,7 @@ def test_report_page(tmp_path, measured):
     page = build_report(project).read_text()
     assert "src='outer_full_mono_best.wav'" in page
     assert "outer_full_falling.wav" in page
-    assert "data:image/png;base64," in page
+    assert "data:image/jpeg;base64," in page
     assert "all checks pass" in page
     assert "<td>0\u20131</td><td>-100</td><td>50</td>" in page
     assert "<td>2</td><td>-100</td><td>577</td>" in page
